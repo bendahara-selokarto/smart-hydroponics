@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Backend Smart Hydroponics: MQTT bridge, database SQLite, REST API + SSE, dan penyaji dashboard web.",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.5"

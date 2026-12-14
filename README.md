@@ -66,3 +66,8 @@ npm run simulate -- --nodes 3 --drain    # terminal 3: node virtual
 - GPIO hanya di `firmware/include/pins.h`, dan hanya diubah dengan persetujuan tim hardware.
 - Logika keselamatan hanya di `firmware/lib/HydroCore`, wajib disertai unit test.
 - Jangan commit `firmware/include/secrets.h` atau `backend/.env`.
+
+## Lisensi
+
+[MIT](LICENSE). Perangkat lunak ini disediakan "apa adanya" tanpa jaminan. Pengguna bertanggung jawab
+memastikan instalasi listrik, pompa, dan proteksi perangkat keras aman sebelum dipakai.

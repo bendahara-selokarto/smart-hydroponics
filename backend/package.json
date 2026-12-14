@@ -1,0 +1,22 @@
+{
+  "name": "smart-hydroponics-backend",
+  "version": "1.0.0",
+  "description": "Backend Smart Hydroponics: MQTT bridge, database SQLite, REST API + SSE, dan penyaji dashboard web.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "simulate": "node tools/simulator.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "mqtt": "^5.10.0"
+  },
+  "devDependencies": {
+    "aedes": "^2.1.0"
+  }
+}

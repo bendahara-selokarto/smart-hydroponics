@@ -1,0 +1,19 @@
+# Rahasia
+firmware/include/secrets.h
+backend/.env
+
+# Build & dependensi
+firmware/.pio/
+firmware/.build/
+backend/node_modules/
+backend/data/
+
+# Log demo lokal
+.demo-*.log
+*.log
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

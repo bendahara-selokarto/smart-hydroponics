@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Hydroponics</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1C5 6 3 8 3 10.5a5 5 0 0 0 10 0C13 8 11 6 8 1z' fill='%230E7C74'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1C5 6 3 8 3 10.5a5 5 0 0 0 10 0C13 8 11 6 8 1z"/></svg>
+      <span>Smart Hydroponics</span>
+    </div>
+    <nav id="nodeTabs" class="node-tabs" aria-label="Pilih tandon"></nav>
+    <div class="conn">
+      <span id="brokerState" class="pill" role="status">Menghubungkan…</span>
+      <button id="tokenBtn" class="link-btn" type="button">Token akses</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <p id="emptyState" class="empty" hidden>
+      Belum ada tandon yang terhubung. Nyalakan node ESP32 (atau jalankan <code>npm run simulate</code>)
+      dan pastikan node memakai alamat broker MQTT server ini.
+    </p>
+
+    <div id="nodeView" hidden>
+      <section class="headline" aria-labelledby="nodeName">
+        <div>
+          <h1 id="nodeName">—</h1>
+          <p id="nodeMeta" class="meta"></p>
+        </div>
+        <p id="offlineBanner" class="banner" hidden>
+          Node tidak terhubung. Kontrol lokal di ESP32 tetap berjalan; data di layar adalah pembacaan terakhir.
+        </p>
+      </section>
+
+      <div class="grid">
+        <section class="ph-zone" aria-labelledby="phTitle">
+          <h2 id="phTitle" class="zone-title">pH larutan</h2>
+          <div class="ph-readout"><span id="phValue" class="big">—</span><span id="phVerdict" class="verdict"></span></div>
+          <div class="ph-strip" id="phStrip" aria-hidden="true">
+            <div class="ph-band" id="phBand"></div>
+            <div class="ph-needle" id="phNeedle"></div>
+          </div>
+          <div class="ph-scale" aria-hidden="true"><span>0</span><span>7</span><span>14</span></div>
+
+          <dl class="readings">
+            <div><dt>EC</dt><dd><span id="ecValue">—</span><small>mS/cm</small></dd></div>
+            <div><dt>TDS</dt><dd><span id="tdsValue">—</span><small>ppm</small></dd></div>
+            <div><dt>Suhu air</dt><dd><span id="wtValue">—</span><small>°C</small></dd></div>
+            <div><dt>Suhu udara</dt><dd><span id="atValue">—</span><small>°C</small></dd></div>
+            <div><dt>Kelembapan</dt><dd><span id="rhValue">—</span><small>%</small></dd></div>
+          </dl>
+        </section>
+
+        <section class="tank-zone" aria-labelledby="tankTitle">
+          <h2 id="tankTitle" class="zone-title">Level tandon</h2>
+          <div class="tank" id="tank" role="img" aria-label="Level tandon">
+            <div class="water" id="water"></div>
+            <div class="mark cut" id="markCut"><span>Pompa mati</span></div>
+            <div class="mark restore" id="markRestore"><span>Pompa boleh jalan</span></div>
+          </div>
+          <p class="tank-value"><span id="lvlValue" class="big">—</span><small>%</small></p>
+          <p id="floatState" class="meta"></p>
+        </section>
+
+        <section class="control-zone" aria-labelledby="ctlTitle">
+          <h2 id="ctlTitle" class="zone-title">Kontrol</h2>
+          <div class="segmented" role="radiogroup" aria-label="Mode operasi">
+            <button type="button" role="radio" data-mode="AUTO" aria-checked="false">Otomatis</button>
+            <button type="button" role="radio" data-mode="MANUAL" aria-checked="false">Manual</button>
+          </div>
+          <p id="modeHint" class="meta"></p>
+
+          <div class="switch-row">
+            <div>
+              <span class="sw-name">Pompa sirkulasi</span>
+              <span id="pumpNote" class="sw-note"></span>
+            </div>
+            <button type="button" class="switch" id="pumpSwitch" role="switch" aria-checked="false" aria-label="Pompa sirkulasi"></button>
+          </div>
+          <div class="switch-row">
+            <div>
+              <span class="sw-name">Aerator</span>
+              <span id="aerNote" class="sw-note"></span>
+            </div>
+            <button type="button" class="switch" id="aerSwitch" role="switch" aria-checked="false" aria-label="Aerator"></button>
+          </div>
+          <p id="ctlMsg" class="msg" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <section class="alarms" aria-labelledby="alarmTitle">
+        <div class="section-head">
+          <h2 id="alarmTitle">Alarm</h2>
+          <label class="inline"><input type="checkbox" id="alarmAll"> Tampilkan yang sudah selesai</label>
+        </div>
+        <ul id="alarmList" class="alarm-list"></ul>
+      </section>
+
+      <section class="history" aria-labelledby="histTitle">
+        <div class="section-head">
+          <h2 id="histTitle">Histori</h2>
+          <div class="filters">
+            <label class="sr-only" for="metricSel">Besaran</label>
+            <select id="metricSel">
+              <option value="ph">pH</option>
+              <option value="ec">EC (mS/cm)</option>
+              <option value="tds">TDS (ppm)</option>
+              <option value="wt">Suhu air (°C)</option>
+              <option value="at">Suhu udara (°C)</option>
+              <option value="rh">Kelembapan (%)</option>
+              <option value="lvl">Level tandon (%)</option>
+            </select>
+            <div class="segmented small" role="radiogroup" aria-label="Rentang waktu" id="rangeSel">
+              <button type="button" role="radio" data-range="3600" aria-checked="true">1 jam</button>
+              <button type="button" role="radio" data-range="21600" aria-checked="false">6 jam</button>
+              <button type="button" role="radio" data-range="86400" aria-checked="false">24 jam</button>
+              <button type="button" role="radio" data-range="604800" aria-checked="false">7 hari</button>
+            </div>
+          </div>
+        </div>
+        <div id="chart" class="chart"></div>
+        <div class="chart-actions">
+          <button type="button" class="link-btn" id="tableToggle" aria-expanded="false">Tampilkan tabel</button>
+          <a id="csvLink" class="link-btn" href="#">Unduh CSV</a>
+        </div>
+        <div id="chartTable" class="chart-table" hidden></div>
+      </section>
+
+      <details class="settings" id="settings">
+        <summary>Pengaturan parameter</summary>
+        <form id="cfgForm" novalidate>
+          <fieldset>
+            <legend>Batas alarm larutan</legend>
+            <label>pH minimum<input name="phMin" type="number" step="0.1"></label>
+            <label>pH maksimum<input name="phMax" type="number" step="0.1"></label>
+            <label>EC minimum (mS/cm)<input name="ecMin" type="number" step="0.05"></label>
+            <label>EC maksimum (mS/cm)<input name="ecMax" type="number" step="0.05"></label>
+            <label>Suhu air min (°C)<input name="wtMin" type="number" step="0.5"></label>
+            <label>Suhu air maks (°C)<input name="wtMax" type="number" step="0.5"></label>
+            <label>Suhu udara maks (°C)<input name="atMax" type="number" step="0.5"></label>
+            <label>Kelembapan maks (%)<input name="rhMax" type="number" step="1"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Jadwal mode otomatis</legend>
+            <label>Pompa nyala (detik)<input name="pumpOnSec" type="number" step="1" min="0"></label>
+            <label>Pompa jeda (detik, 0 = terus)<input name="pumpOffSec" type="number" step="1" min="0"></label>
+            <label>Aerator nyala (detik, 0 = mati)<input name="aeratorOnSec" type="number" step="1" min="0"></label>
+            <label>Aerator jeda (detik, 0 = terus)<input name="aeratorOffSec" type="number" step="1" min="0"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Proteksi dry-run</legend>
+            <label>Peringatan level (%)<input name="levelWarnPct" type="number" step="1"></label>
+            <label>Pompa diputus di bawah (%)<input name="levelCutPct" type="number" step="1"></label>
+            <label>Pompa jalan lagi di atas (%)<input name="levelRestorePct" type="number" step="1"></label>
+            <label class="check"><input name="useFloatSwitch" type="checkbox"> Pakai saklar pelampung</label>
+          </fieldset>
+          <fieldset>
+            <legend>Perilaku sistem</legend>
+            <label>Tunda alarm (detik)<input name="alarmDelaySec" type="number" step="1" min="0"></label>
+            <label>Manual kembali ke otomatis (menit, 0 = tidak)<input name="manualTimeoutMin" type="number" step="1" min="0"></label>
+            <label>Jeda minimum relay (detik)<input name="minSwitchSec" type="number" step="1" min="0"></label>
+            <label>Interval kirim data (detik)<input name="telemetrySec" type="number" step="1" min="1"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Kalibrasi sensor</legend>
+            <label>pH slope<input name="phSlope" type="number" step="0.01"></label>
+            <label>pH offset<input name="phOffset" type="number" step="0.01"></label>
+            <label>Faktor EC<input name="ecK" type="number" step="0.01"></label>
+            <label>Faktor TDS<input name="tdsFactor" type="number" step="0.01"></label>
+            <label>Jarak sensor saat kosong (cm)<input name="tankEmptyCm" type="number" step="0.5"></label>
+            <label>Jarak sensor saat penuh (cm)<input name="tankFullCm" type="number" step="0.5"></label>
+          </fieldset>
+          <div class="form-actions">
+            <button type="submit" class="primary">Simpan ke node</button>
+            <button type="button" id="cfgReload">Muat ulang dari node</button>
+            <p id="cfgMsg" class="msg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </details>
+    </div>
+  </main>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

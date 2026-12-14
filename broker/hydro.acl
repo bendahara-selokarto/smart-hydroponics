@@ -1,0 +1,31 @@
+# ACL Mosquitto Smart Hydroponics. Topik: hydro/<site>/<node>/<jenis>
+# Prinsip: node hanya boleh MENGIRIM data & MENERIMA perintah;
+#          hanya backend yang boleh MENGIRIM perintah.
+
+# ---- Backend (server dashboard) ----
+user backend
+topic read hydro/#
+topic write hydro/+/+/cmd
+
+# ---- Akun node bersama (prototipe 1 tandon / beberapa node) ----
+user node
+topic write hydro/+/+/telemetry
+topic write hydro/+/+/state
+topic write hydro/+/+/event
+topic write hydro/+/+/status
+topic write hydro/+/+/config
+topic write hydro/+/+/ack
+topic read hydro/+/+/cmd
+
+# ---- Skala greenhouse: satu akun per node (disarankan) ----
+# Salin blok ini per node agar node yang bocor kredensialnya tidak bisa
+# meniru/memerintah node lain. Contoh:
+#
+# user gh1-tandon-02
+# topic write hydro/gh1/tandon-02/telemetry
+# topic write hydro/gh1/tandon-02/state
+# topic write hydro/gh1/tandon-02/event
+# topic write hydro/gh1/tandon-02/status
+# topic write hydro/gh1/tandon-02/config
+# topic write hydro/gh1/tandon-02/ack
+# topic read  hydro/gh1/tandon-02/cmd
